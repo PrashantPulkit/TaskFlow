@@ -1,0 +1,16 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/taskflow}
+      database: ${MONGODB_DATABASE:taskflow}
+app:
+  jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  gemini-api-key: ${GEMINI_API_KEY:}
+  gemini-model: ${GEMINI_MODEL:gemini-2.5-flash}
