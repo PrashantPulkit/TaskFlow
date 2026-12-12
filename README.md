@@ -2,6 +2,28 @@
 
 TaskFlow is a full-stack collaborative Kanban application for organizing projects with workspaces, boards, lists, and tasks. Users can collaborate with workspace members, assign tasks, track due dates, and ask Gemini for an AI-generated board summary.
 
+## Architecture
+
+![TaskFlow deployment architecture created with Eraser.io, showing the Vercel UI, Render Spring Boot layers, MongoDB Atlas, and Gemini](./screenshots/taskflow-architecture.png)
+
+The diagram was created with Eraser.io.
+
+The UI and API are separate deployments. Vercel serves the built React app as static assets from its CDN; there is no frontend app process to sleep. The UI can remain available while the backend is idle, subject to Vercel availability. API-backed screens and actions still need the Render service.
+
+The backend request path is **Browser → Spring MVC controller → service → Spring Data MongoDB repository → MongoDB Atlas**. Controllers handle HTTP routes and request validation, services enforce business rules and permissions, and repositories load and persist application documents. Gemini is called server-side by the AI summary flow only.
+
+### Render free backend behavior
+
+The current Render free web service is a small, single-instance development/hobby tier:
+
+- **Compute:** 0.1 CPU and 512 MB RAM.
+- **Idle behavior:** spins down after 15 minutes without inbound traffic; the first request wakes it, and startup takes about one minute.
+- **Included use:** 750 free instance hours per workspace per calendar month; spun-down time does not consume instance hours.
+- **Storage:** its local filesystem is ephemeral and can be lost when the service restarts or spins down. MongoDB Atlas holds persistent application data.
+- **Availability:** free services can restart and have usage limits; Render recommends them for testing and hobby projects, not production applications.
+
+See Render's [free service limits](https://render.com/docs/free) and [compute plan specifications](https://render.com/docs/compute-plans) for current terms. After backend inactivity, the Vercel UI may load immediately while its first API-backed request waits for Render to wake.
+
 ## Application screenshots
 
 | Screen | Preview |
@@ -61,28 +83,6 @@ Email addresses in the supplied dashboard and task-editor screenshots have been 
 | Authentication | JWT and BCrypt |
 | AI | Google Gemini API, called only from the backend |
 | Deployment targets | Vercel frontend, Render backend, MongoDB Atlas |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Browser[React application]
-    API[Spring Boot REST API]
-    Mongo[(MongoDB)]
-    Gemini[Google Gemini API]
-
-    Browser -->|HTTPS and JWT| API
-    API -->|Spring Data repositories| Mongo
-    API -->|server-side summary request| Gemini
-```
-
-The backend follows a layered flow:
-
-```text
-HTTP request -> Controller -> Service -> Repository -> MongoDB
-```
-
-Controllers map and validate HTTP requests. Services contain the business rules and authorization checks. Repositories provide MongoDB access.
 
 ## Backend package structure
 
